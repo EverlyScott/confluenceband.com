@@ -69,23 +69,24 @@ const FuturePerformances: React.FC = () => {
     return (
       <>
         <h2>Performances</h2>
-        <h3>Confluence is currently in our off season!</h3>
-        <p>
-          Auditions will be held in February 2027 and
-          <br />
-          performances will start back up in April 2027.
-        </p>
-        <p>
-          Follow our{" "}
-          <a
-            href="https://instagram.com/lacrosseconfluence/"
-            target="_blank"
-            style={{ color: "#ffffff" }}
-          >
-            Instagram
-          </a>{" "}
-          for up to date information!
-        </p>
+        <div style={{ maxWidth: "530px" }}>
+          <h3>Confluence is currently in our off season!</h3>
+          <p>
+            Auditions will be held in February 2027 and performances will start
+            back up in April 2027.
+          </p>
+          <p>
+            Follow our{" "}
+            <a
+              href="https://instagram.com/lacrosseconfluence/"
+              target="_blank"
+              style={{ color: "#ffffff" }}
+            >
+              Instagram
+            </a>{" "}
+            for up to date information!
+          </p>
+        </div>
         <Suspense>
           <WatchPriorPerformances />
         </Suspense>
