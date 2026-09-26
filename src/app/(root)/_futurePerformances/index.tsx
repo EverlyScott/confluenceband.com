@@ -12,9 +12,11 @@ import FuturePerformance from "./futurePerformance";
 const FuturePerformances: React.FC = () => {
   const [loadingFuturePerformances, setLoadingFuturePerformances] =
     useState(true);
+  const [loadingCurrentSeason, setLoadingCurrentSeason] = useState(true);
   const [futurePerformances, setFuturePerformances] = useState<
     Expand<ConfluencePerformances, { venue: ConfluenceVenues }>[]
   >([]);
+  const [currentSeason, setCurrentSeason] = useState<number | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -28,10 +30,17 @@ const FuturePerformances: React.FC = () => {
 
       setFuturePerformances(futurePerformances);
       setLoadingFuturePerformances(false);
+
+      const currentSeason = await db
+        .collection("confluenceMeta")
+        .getOne("currentSeason");
+
+      setCurrentSeason(currentSeason.content);
+      setLoadingCurrentSeason(false);
     })();
   }, []);
 
-  if (loadingFuturePerformances) {
+  if (loadingFuturePerformances || loadingCurrentSeason) {
     return (
       <>
         <h2>Future Performances</h2>
@@ -47,6 +56,36 @@ const FuturePerformances: React.FC = () => {
             />
           );
         })}
+        <Suspense>
+          <WatchPriorPerformances />
+        </Suspense>
+      </>
+    );
+  }
+
+  console.log(currentSeason);
+
+  if (currentSeason === null) {
+    return (
+      <>
+        <h2>Performances</h2>
+        <h3>Confluence is currently in our off season!</h3>
+        <p>
+          Auditions will be held in February 2027 and
+          <br />
+          performances will start back up in April 2027.
+        </p>
+        <p>
+          Follow our{" "}
+          <a
+            href="https://instagram.com/lacrosseconfluence/"
+            target="_blank"
+            style={{ color: "#ffffff" }}
+          >
+            Instagram
+          </a>{" "}
+          for up to date information!
+        </p>
         <Suspense>
           <WatchPriorPerformances />
         </Suspense>
