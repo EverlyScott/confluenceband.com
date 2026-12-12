@@ -25,8 +25,16 @@ export interface Collections {
   confluenceMembers: ConfluenceMembers;
   confluenceMeta: ConfluenceMeta;
   confluenceSongs: ConfluenceSongs;
+  textBlocks: TextBlocks;
   _superusers: RecordModel;
   users: Users;
+}
+
+export interface TextBlocks {
+  id: string;
+  pageId: string;
+  blockId: string;
+  content: string;
 }
 
 export interface Users {

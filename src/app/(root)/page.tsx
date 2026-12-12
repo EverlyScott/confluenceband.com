@@ -2,8 +2,19 @@ import FuturePerformances from "./_futurePerformances";
 import styles from "./styles.module.scss";
 import type { NextPage } from "next";
 import { Button } from "@mui/material";
+import grabText from "@/grabText";
+import EditableElem from "../editableElem";
 
-const Home: NextPage = async () => {
+interface IParams {
+  edit?: string;
+}
+
+const Home: NextPage<{ searchParams: Promise<IParams> }> = async ({
+  searchParams,
+}) => {
+  const params = await searchParams;
+  const editing = params.edit;
+
   return (
     <main className={styles.main}>
       <div className={styles.cover}>
@@ -14,20 +25,7 @@ const Home: NextPage = async () => {
         <div className={styles.contentTransition} />
         <div className={styles.contentContainer}>
           <div className={styles.content}>
-            <p>
-              The La Crosse Confluence is a high energy cover band of talented
-              high school musicians. The band plays an incredible variety of
-              music from Aretha Franklin to Adele, from Charlie Daniels Band to
-              Dave Matthews Band and everything in between (and beyond). Since
-              its inception in 2023, everyone who sees The La Crosse Confluence
-              is always amazed at the talent of these young musicians.
-              <br />
-              <br />
-              The band performs throughout the Coulee Region from spring through
-              early fall. Some performance highlights include Ashley for the
-              Arts, Deecefest, Moontunes, Leo and Leona&apos;s and the Vernon
-              County Fair.
-            </p>
+            <EditableElem pageId="home" blockId="intro" editable={!!editing} />
           </div>
         </div>
         <div className={styles.contentContainer}>
@@ -43,24 +41,26 @@ const Home: NextPage = async () => {
           </div>
         </div> */}
 
-        <div
-          style={{
-            backgroundColor: "rgba(51, 28, 80, 0.5)",
-            display: "flex",
-            alignItems: "center",
-          }}
-        >
+        {editing !== "true" && (
           <div
             style={{
+              backgroundColor: "rgba(51, 28, 80, 0.5)",
               display: "flex",
-              margin: "1rem",
-              justifyContent: "flex-end",
-              width: "100%",
+              alignItems: "center",
             }}
           >
-            <Button href="/manage">Manage</Button>
+            <div
+              style={{
+                display: "flex",
+                margin: "1rem",
+                justifyContent: "flex-end",
+                width: "100%",
+              }}
+            >
+              <Button href="/manage">Manage</Button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </main>
   );
