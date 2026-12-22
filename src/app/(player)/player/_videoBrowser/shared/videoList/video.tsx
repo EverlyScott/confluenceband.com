@@ -3,7 +3,7 @@ import type { FullVideo } from ".";
 import useVideoBrowserState from "../../context";
 import styles from "./video.module.scss";
 import { useMemo } from "react";
-import type { ConfluenceArtistHeaders } from "@/db";
+import type { ConfluenceArtistHeaders } from "@/lib/db";
 
 interface IProps {
   video: FullVideo;

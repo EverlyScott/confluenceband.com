@@ -1,18 +1,15 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import type { RecordModel } from "pocketbase";
+import pocketbaseErrorMessage from "@/lib/pocketbaseError";
 import { type RefOption, type Column } from "./columns";
 import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
 import {
-  IconButton,
   InputAdornment,
   MenuItem,
   TextField,
-  Tooltip,
   type InputProps,
 } from "@mui/material";
 import { DateTimePicker } from "@mui/x-date-pickers";
 import moment from "moment";
-import OpenInNew from "@mui/icons-material/OpenInNew";
 
 interface IProps<T extends RecordModel | undefined> {
   data: T;
@@ -68,6 +65,7 @@ function StringField<T extends RecordModel | undefined>({
       value={data?.[column.field] ?? ""}
       multiline={column.multiline}
       disabled={column.disabled}
+      required={column.required}
       slotProps={{
         input: generateAdornments(column, !!data?.[column.field]),
       }}
@@ -91,15 +89,13 @@ function DateField<T extends RecordModel | undefined>({
   return (
     <DateTimePicker
       label={column.headerName}
-      value={moment.utc(data?.[column.field] ?? "").local()}
+      value={
+        data?.[column.field] ? moment.utc(data[column.field]).local() : null
+      }
       disabled={column.disabled}
       slotProps={{
         textField: {
-          slotProps: {
-            input: {
-              sx: { backgroundColor: "#1A1724" },
-            },
-          },
+          required: column.required,
         },
       }}
       onChange={(value) => {
@@ -125,8 +121,9 @@ function BooleanField<T extends RecordModel | undefined>({
     <TextField
       select
       label={column.headerName}
-      value={data?.[column.field] ?? "true"}
+      value={String(data?.[column.field] ?? false)}
       disabled={column.disabled}
+      required={column.required}
       slotProps={{
         input: generateAdornments(column, !!data?.[column.field]),
       }}
@@ -152,8 +149,9 @@ function NumberField<T extends RecordModel | undefined>({
     <TextField
       type="number"
       label={column.headerName}
-      value={(data?.[column.field] ?? NaN).toString()}
+      value={data?.[column.field] ?? ""}
       disabled={column.disabled}
+      required={column.required}
       slotProps={{
         input: generateAdornments(column, !!data?.[column.field]),
       }}
@@ -161,7 +159,8 @@ function NumberField<T extends RecordModel | undefined>({
         setData((oldData) => {
           return {
             ...oldData,
-            [column.field]: evt.target.valueAsNumber,
+            [column.field]:
+              evt.target.value === "" ? undefined : evt.target.valueAsNumber,
           };
         });
       }}
@@ -175,14 +174,31 @@ function RefField<T extends RecordModel | undefined>({
   column,
 }: IProps<T>): ReactNode {
   const [refOptions, setRefOptions] = useState<RefOption[]>([]);
+  const [error, setError] = useState<string>();
 
   useEffect(() => {
-    (async () => {
-      if (column.fetchRefOptions === undefined)
-        throw new Error("Type of ref without any ref options!");
-
-      setRefOptions(await column.fetchRefOptions());
-    })();
+    let active = true;
+    if (column.fetchRefOptions === undefined) {
+      setError("Reference options are not configured.");
+      return;
+    }
+    void Promise.resolve(column.fetchRefOptions())
+      .then((options) => {
+        if (active) setRefOptions(options);
+      })
+      .catch((loadError: unknown) => {
+        if (active) {
+          setError(
+            pocketbaseErrorMessage(
+              loadError,
+              "Could not load reference options.",
+            ),
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, [column]);
 
   return (
@@ -191,19 +207,12 @@ function RefField<T extends RecordModel | undefined>({
       label={column.headerName}
       value={data?.[column.field] ?? ""}
       disabled={column.disabled}
+      required={column.required}
+      error={Boolean(error)}
+      helperText={error}
       slotProps={{
         input: {
-          ...generateAdornments(column, !!data?.[column.field]),
-          endAdornment: (
-            <Tooltip title="View Item">
-              <IconButton
-                sx={{ marginRight: "1rem" }}
-                onClick={() => alert("TBD")}
-              >
-                <OpenInNew />
-              </IconButton>
-            </Tooltip>
-          ),
+          ...generateAdornments(column, Boolean(data?.[column.field])),
         },
       }}
       onChange={(evt) => {

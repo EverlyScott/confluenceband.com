@@ -1,71 +1,47 @@
-"use client";
-
-import type { NextPage } from "next";
-import TabBar from "../_components/tabBar";
+import CollectionManager, {
+  type ManagedField,
+} from "../_components/CollectionManager";
 import MenuBar from "../_components/menuBar";
-import { useEffect, useState } from "react";
-import type { ConfluenceMeta } from "@/db";
-import {
-  DataGrid,
-  type GridColDef,
-  type GridEventListener,
-} from "@mui/x-data-grid";
-import db from "@/db";
-import EditDialog from "./editDialog";
+import TabBar from "../_components/tabBar";
+import { Alert, Stack, Typography } from "@mui/material";
 
-const columns: GridColDef[] = [
+const fields: ManagedField[] = [
   {
-    field: "id",
-    headerName: "ID",
-    width: 150,
+    name: "id",
+    label: "Setting key",
+    type: "text",
+    required: true,
+    readOnlyOnEdit: true,
   },
   {
-    field: "content",
-    headerName: "Content",
-    flex: 1,
-    renderCell: (params) => JSON.stringify(params.value),
+    name: "content",
+    label: "Value (valid JSON)",
+    type: "json",
   },
 ];
 
-const Meta: NextPage = () => {
-  const [data, setData] = useState<ConfluenceMeta[]>();
-  const [selectedRow, setSelectedRow] = useState<ConfluenceMeta>();
-  const [showEditDialog, setShowEditDialog] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      const newData = await db.collection("confluenceMeta").getFullList();
-
-      setData(newData);
-    })();
-  }, []);
-
-  const handleEditCell: GridEventListener<"rowDoubleClick"> = (evt) => {
-    setSelectedRow(evt.row);
-    setShowEditDialog(true);
-  };
-
-  const handleSelectCell: GridEventListener<"rowClick"> = (evt) => {
-    setSelectedRow(evt.row);
-  };
-
-  return (
-    <MenuBar>
-      <TabBar />
-      <DataGrid
-        rows={data}
-        columns={columns}
-        onRowDoubleClick={handleEditCell}
-        onRowClick={handleSelectCell}
-        loading={data === undefined}
+const WebsiteDataManagement = () => (
+  <MenuBar>
+    <TabBar />
+    <Stack spacing={2}>
+      <Typography variant="h5" sx={{ fontWeight: 700 }}>
+        Website data
+      </Typography>
+      <Alert severity="info">
+        These settings are read directly by the public website. Values must be
+        valid JSON; strings need quotation marks, and lists use square brackets.
+        The homepage introduction is edited in the Homepage section.
+      </Alert>
+      <CollectionManager
+        title="Website data"
+        collection="confluenceMeta"
+        fields={fields}
+        sort="+id"
+        singular="Setting"
+        allowDelete={false}
       />
-      <EditDialog
-        open={showEditDialog}
-        setOpen={setShowEditDialog}
-        data={selectedRow}
-      />
-    </MenuBar>
-  );
-};
+    </Stack>
+  </MenuBar>
+);
 
-export default Meta;
+export default WebsiteDataManagement;

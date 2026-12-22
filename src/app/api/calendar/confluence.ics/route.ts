@@ -2,7 +2,7 @@ import db, {
   type ConfluencePerformances,
   type ConfluenceVenues,
   type Expand,
-} from "@/db";
+} from "@/lib/db";
 import { createEvents } from "ics";
 import moment from "moment";
 import { NextResponse } from "next/server";

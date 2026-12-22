@@ -8,7 +8,7 @@ import type {
   ConfluenceVenues,
   ConfluenceVideos,
   Expand,
-} from "@/db";
+} from "@/lib/db";
 import { useMediaQuery } from "@mui/material";
 import Player from "./shared/player";
 import classNames from "classnames";

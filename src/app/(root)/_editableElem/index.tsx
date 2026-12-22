@@ -1,6 +1,6 @@
-import grabText from "@/grabText";
+import grabText from "@/lib/grabText";
 import Editor from "./editor";
-import { Button } from "@mui/material";
+import styles from "./styles.module.scss";
 
 interface IProps {
   pageId: string;
@@ -23,22 +23,13 @@ const EditableElem: React.FC<IProps> = async ({
           borderRadius: "10px",
           padding: "1rem",
         }}
+        className={styles.editorContainer}
       >
         <Editor
+          {...{ pageId, blockId }}
           initialHTML={block.content}
           options={{ defaultStyles: false }}
         />
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            padding: "1rem",
-            gap: "1rem",
-          }}
-        >
-          <Button>Cancel</Button>
-          <Button variant="contained">Submit</Button>
-        </div>
       </div>
     );
   } else {

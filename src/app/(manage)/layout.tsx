@@ -33,9 +33,8 @@ const Layout = ({ children }: LayoutProps<"/">) => {
           <MuiProvider>
             <ClerkProvider appearance={clerkAppearance}>
               <LocalizationProvider>
-                <PbAuth />
                 <CssBaseline />
-                {children}
+                <PbAuth>{children}</PbAuth>
               </LocalizationProvider>
             </ClerkProvider>
           </MuiProvider>

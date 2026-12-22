@@ -5,7 +5,7 @@ import { Nunito } from "next/font/google";
 import classNames from "classnames";
 import "../globals.scss";
 import styles from "./layout.module.scss";
-import ThemeProvider from "@/theme";
+import ThemeProvider from "@/components/theme";
 
 export const metadata: Metadata = {
   title: "Player | The La Crosse Confluence",

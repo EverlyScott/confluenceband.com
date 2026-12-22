@@ -1,71 +1,34 @@
 "use client";
 
-import db, { type ConfluenceSeasons } from "@/db";
-import {
-  DataGrid,
-  type GridColDef,
-  type GridEventListener,
-} from "@mui/x-data-grid";
-import type { NextPage } from "next";
+import type { RecordModel } from "pocketbase";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import CollectionManager, {
+  type ManagedField,
+} from "../_components/CollectionManager";
 import MenuBar from "../_components/menuBar";
 import TabBar from "../_components/tabBar";
 
-const columns: GridColDef[] = [
-  {
-    field: "id",
-    headerName: "ID",
-  },
-  {
-    field: "season",
-    headerName: "Seasons",
-    flex: 1,
-  },
+const fields: ManagedField[] = [
+  { name: "season", label: "Season", type: "number", required: true },
 ];
 
-const Seasons: NextPage = () => {
+const SeasonsManagement = () => {
   const router = useRouter();
-  const [data, setData] = useState<ConfluenceSeasons[]>();
-
-  useEffect(() => {
-    (async () => {
-      const newData = await db.collection("confluenceSeasons").getFullList();
-
-      setData(newData);
-    })();
-  }, []);
-
-  const handleRowDoubleClick: GridEventListener<"rowDoubleClick"> = (evt) => {
-    const row = evt.row as ConfluenceSeasons;
-
-    router.push(`/manage/seasons/${row.id}`);
-  };
 
   return (
     <MenuBar>
       <TabBar />
-      <DataGrid
-        rows={data}
-        columns={columns}
-        onRowDoubleClick={handleRowDoubleClick}
-        loading={data === undefined}
-        localeText={{
-          footerRowSelected: () => "Double click to browse",
-        }}
-        initialState={{
-          sorting: {
-            sortModel: [{ field: "season", sort: "desc" }],
-          },
-          columns: {
-            columnVisibilityModel: {
-              id: false,
-            },
-          },
-        }}
+      <CollectionManager
+        title="Seasons"
+        collection="confluenceSeasons"
+        fields={fields}
+        sort="-season"
+        onOpen={(record: RecordModel) =>
+          router.push(`/manage/seasons/${record.id}`)
+        }
       />
     </MenuBar>
   );
 };
 
-export default Seasons;
+export default SeasonsManagement;

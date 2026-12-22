@@ -15,7 +15,7 @@ import useVideoBrowserState from "../../../context";
 import type { FullVideo } from "../../videoList";
 import Performances from "./performances";
 import Queue from "./queue";
-import db from "@/db";
+import db from "@/lib/db";
 
 type ViewMode = "performances" | "queue";
 

@@ -1,10 +1,11 @@
 import type {
   Collections,
   ConfluencePerformances,
+  ConfluenceSeasons,
   ConfluenceVenues,
   Expand,
-} from "@/db";
-import db from "@/db";
+} from "@/lib/db";
+import db from "@/lib/db";
 import type { GridColDef } from "@mui/x-data-grid";
 
 export interface CustomColumnData {
@@ -16,6 +17,7 @@ export interface CustomColumnData {
   startAdornment?: string;
   endAdornment?: string;
   hideAdornmentsWhenNoValue?: boolean;
+  required?: boolean;
   fetchRefOptions?: () => RefOption[] | Promise<RefOption[]>;
 }
 
@@ -33,6 +35,7 @@ export const performanceColumns: Column[] = [
     flex: 1,
     type: "string",
     disabled: true,
+    hideInEditMode: true,
   },
   {
     field: "name",
@@ -53,6 +56,7 @@ export const performanceColumns: Column[] = [
     type: "string",
     editingType: "ref",
     referenceTo: "confluenceVenues",
+    required: true,
     fetchRefOptions: async () => {
       const venues = await db.collection("confluenceVenues").getFullList();
 
@@ -67,6 +71,24 @@ export const performanceColumns: Column[] = [
     headerName: "Season",
     flex: 1,
     type: "string",
+    editingType: "ref",
+    referenceTo: "confluenceSeasons",
+    required: true,
+    renderCell: (params) => {
+      const row: Expand<ConfluencePerformances, { season: ConfluenceSeasons }> =
+        params.row;
+      return row.expand?.season?.season ?? row.season;
+    },
+    fetchRefOptions: async () => {
+      const seasons = await db
+        .collection("confluenceSeasons")
+        .getFullList({ sort: "-season" });
+
+      return seasons.map((season) => ({
+        id: season.id,
+        name: season.season.toString(),
+      }));
+    },
   },
   {
     field: "date",
@@ -74,6 +96,7 @@ export const performanceColumns: Column[] = [
     width: 175,
     valueGetter: (value) => new Date(value),
     type: "dateTime",
+    required: true,
   },
   {
     field: "length",
@@ -87,6 +110,7 @@ export const performanceColumns: Column[] = [
     flex: 2,
     type: "string",
     multiline: true,
+    required: true,
   },
   {
     field: "miscInfo",

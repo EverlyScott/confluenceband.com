@@ -1,50 +1,50 @@
 "use client";
 
-import { Tab, Tabs } from "@mui/material";
+import { Tabs, Tab } from "@mui/material";
 import { usePathname, useRouter } from "next/navigation";
+import { useManageAuth } from "../../pbAuth";
 
-const tabRoutes = {
-  "/manage": "Overview",
-  "/manage/seasons": "Seasons",
-  "/manage/performances": "All Performances",
-  "/manage/meta": "Metadata",
-  "/manage/members": "Members",
-} as const;
-
-type Routes = keyof typeof tabRoutes;
+const tabRoutes = [
+  { path: "/manage", label: "Overview" },
+  { path: "/manage/homepage", label: "Homepage" },
+  { path: "/manage/seasons", label: "Seasons" },
+  { path: "/manage/performances", label: "Performances" },
+  { path: "/manage/library", label: "Archive setup" },
+  { path: "/manage/meta", label: "Website data" },
+  { path: "/manage/users", label: "Users", ownerOnly: true },
+] as const;
 
 const TabBar: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
-
-  const handleClick = (page: Routes) => () => {
-    router.push(page);
-  };
+  const { user } = useManageAuth();
+  const routes = tabRoutes.filter(
+    (route) => !("ownerOnly" in route) || user?.role === "owner",
+  );
+  const activeRoute =
+    routes.find(
+      (route) =>
+        pathname === route.path ||
+        (route.path !== "/manage" && pathname.startsWith(`${route.path}/`)),
+    )?.path ?? false;
 
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        marginTop: "1rem",
-        marginBottom: "1rem",
-      }}
+    <Tabs
+      value={activeRoute}
+      variant="scrollable"
+      allowScrollButtonsMobile
+      aria-label="Management sections"
+      sx={{ borderBottom: 1, borderColor: "divider", mb: 3 }}
     >
-      <Tabs value={pathname} variant="scrollable" allowScrollButtonsMobile>
-        {Object.getOwnPropertyNames(tabRoutes).map((Route) => {
-          const route = Route as Routes;
-
-          return (
-            <Tab
-              label={tabRoutes[route]}
-              value={route}
-              onClick={handleClick(route)}
-              key={route}
-            />
-          );
-        })}
-      </Tabs>
-    </div>
+      {routes.map((route) => (
+        <Tab
+          key={route.path}
+          label={route.label}
+          value={route.path}
+          onClick={() => router.push(route.path)}
+        />
+      ))}
+    </Tabs>
   );
 };
 

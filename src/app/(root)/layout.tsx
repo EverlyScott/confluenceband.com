@@ -1,7 +1,7 @@
 import { type Metadata } from "next";
 import { Nunito } from "next/font/google";
 import "../globals.scss";
-import ThemeProvider from "@/theme";
+import ThemeProvider from "@/components/theme";
 
 export const metadata: Metadata = {
   title: "The La Crosse Confluence",

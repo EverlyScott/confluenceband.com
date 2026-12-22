@@ -1,4 +1,4 @@
-import db from "@/db";
+import db from "@/lib/db";
 import type { ISeason } from "./_videoBrowser";
 
 const fetchSeason = async (season: number): Promise<ISeason> => {

@@ -1,8 +1,8 @@
 "use client";
 
-import type { ConfluencePerformances, ConfluenceVenues } from "@/db";
-import db from "@/db";
-import type { Expand } from "@/db";
+import type { ConfluencePerformances, ConfluenceVenues } from "@/lib/db";
+import db from "@/lib/db";
+import type { Expand } from "@/lib/db";
 import { Suspense, useEffect, useState } from "react";
 import styles from "./styles.module.scss";
 import classNames from "classnames";
@@ -31,11 +31,20 @@ const FuturePerformances: React.FC = () => {
       setFuturePerformances(futurePerformances);
       setLoadingFuturePerformances(false);
 
-      const currentSeason = await db
+      const currentSeasonRecord = await db
         .collection("confluenceMeta")
         .getOne("currentSeason");
 
-      setCurrentSeason(currentSeason.content);
+      const value = currentSeasonRecord.content;
+      const season =
+        typeof value === "number"
+          ? value
+          : typeof value === "string" && value.trim()
+            ? Number(value)
+            : null;
+      setCurrentSeason(
+        typeof season === "number" && Number.isFinite(season) ? season : null,
+      );
       setLoadingCurrentSeason(false);
     })();
   }, []);

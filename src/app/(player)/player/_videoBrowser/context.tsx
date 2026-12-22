@@ -13,7 +13,7 @@ import fetchSeason from "../_fetchSeason";
 import db, {
   type ConfluenceArtistHeaders,
   type SeasonPerformanceCount,
-} from "@/db";
+} from "@/lib/db";
 
 interface VideoBrowserContext {
   expanded: number[];

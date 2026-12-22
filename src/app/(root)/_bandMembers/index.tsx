@@ -1,7 +1,7 @@
 "use client";
 
-import db from "@/db";
-import type { ConfluenceMembers } from "@/db";
+import db from "@/lib/db";
+import type { ConfluenceMembers } from "@/lib/db";
 import { useEffect, useState } from "react";
 import styles from "./styles.module.scss";
 

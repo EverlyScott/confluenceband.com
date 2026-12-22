@@ -1,11 +1,10 @@
 import PocketBase, { type RecordService, type RecordModel } from "pocketbase";
-import { env } from "@/env";
+import { env } from "@/config/env";
 
 type NewRecordModel = RecordModel & { expand?: undefined };
 
 export type Expand<
   T,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   E extends { [key in keyof T]?: Record<string, any> },
 > = T & {
   expand?: Partial<E>;
@@ -21,7 +20,7 @@ export interface Collections {
   confluenceSeasons: ConfluenceSeasons;
   confluencePerformances: ConfluencePerformances;
   confluenceVenues: ConfluenceVenues;
-  confluenceVideos: ConfluenceVideos;
+  confluenceClips: ConfluenceVideos;
   confluenceMembers: ConfluenceMembers;
   confluenceMeta: ConfluenceMeta;
   confluenceSongs: ConfluenceSongs;
@@ -30,16 +29,10 @@ export interface Collections {
   users: Users;
 }
 
-export interface TextBlocks {
-  id: string;
-  pageId: string;
-  blockId: string;
-  content: string;
-}
-
 export interface Users {
   id: string;
   email: string;
+  clerkEmail: string;
   emailVisibility: boolean;
   verified: boolean;
   clerkId: string;
@@ -48,8 +41,14 @@ export interface Users {
 
 export interface ConfluenceMeta {
   id: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  content: any;
+  content: unknown;
+}
+
+export interface TextBlocks {
+  id: string;
+  pageId: string;
+  blockId: string;
+  content: string;
 }
 
 export interface ConfluenceArtistHeaders {
@@ -78,12 +77,13 @@ export interface ConfluencePerformances {
   performanceNote?: string;
   hasCoverArt: boolean;
   coverArtCredit?: string;
+  multipleArtists?: boolean;
 }
 
 export interface ConfluenceVenues {
   id: string;
   name: string;
-  address?: string;
+  address: string;
   venueImage?: string;
 }
 
@@ -114,6 +114,7 @@ export interface ConfluenceMembers {
   grade: number;
   instrument: string[];
   headshot: string;
+  seasons: string[];
 }
 
 export interface ConfluenceSongs {
@@ -121,7 +122,6 @@ export interface ConfluenceSongs {
   title: string;
   artist: string;
   writer: string;
-  producer: string;
   originalCopyright: string;
 }
 

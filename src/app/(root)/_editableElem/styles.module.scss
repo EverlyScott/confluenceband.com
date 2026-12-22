@@ -1,0 +1,7 @@
+.controls {
+  display: none;
+}
+
+.editorContainer:focus-within .controls {
+  display: flex;
+}

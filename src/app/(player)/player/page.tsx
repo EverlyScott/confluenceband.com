@@ -4,7 +4,7 @@ import db, {
   type ConfluenceSeasons,
   type Expand,
   type SeasonPerformanceCount,
-} from "@/db";
+} from "@/lib/db";
 import { VideoBrowserProvider } from "./_videoBrowser/context";
 import VideoBrowser, {
   type FullPerformance,
