@@ -20,7 +20,7 @@ export interface Collections {
   confluenceSeasons: ConfluenceSeasons;
   confluencePerformances: ConfluencePerformances;
   confluenceVenues: ConfluenceVenues;
-  confluenceClips: ConfluenceVideos;
+  confluenceVideos: ConfluenceVideos;
   confluenceMembers: ConfluenceMembers;
   confluenceMeta: ConfluenceMeta;
   confluenceSongs: ConfluenceSongs;

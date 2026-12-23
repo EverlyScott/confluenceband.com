@@ -23,6 +23,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type OverviewData = {
   performances: number;
+  videos: number;
   seasons: number;
   currentSeason: string | null;
   recent: Expand<ConfluencePerformances, { venue: ConfluenceVenues }>[];
@@ -40,18 +41,21 @@ const Manage: React.FC = () => {
   const loadOverview = useCallback(async () => {
     setError(undefined);
     try {
-      const [performances, seasons, currentSeason, recent] = await Promise.all([
-        db.collection("confluencePerformances").getList(1, 1),
-        db.collection("confluenceSeasons").getList(1, 1),
-        db.collection("confluenceMeta").getOne("currentSeason"),
-        db.collection("confluencePerformances").getList(1, 5, {
-          sort: "-date",
-          expand: "venue",
-        }),
-      ]);
+      const [performances, videos, seasons, currentSeason, recent] =
+        await Promise.all([
+          db.collection("confluencePerformances").getList(1, 1),
+          db.collection("confluenceVideos").getList(1, 1),
+          db.collection("confluenceSeasons").getList(1, 1),
+          db.collection("confluenceMeta").getOne("currentSeason"),
+          db.collection("confluencePerformances").getList(1, 5, {
+            sort: "-date",
+            expand: "venue",
+          }),
+        ]);
 
       setData({
         performances: performances.totalItems,
+        videos: videos.totalItems,
         seasons: seasons.totalItems,
         currentSeason:
           typeof currentSeason.content === "number" ||
@@ -76,6 +80,7 @@ const Manage: React.FC = () => {
 
   const stats = [
     { label: "Performances", value: data?.performances },
+    { label: "Videos", value: data?.videos },
     { label: "Seasons", value: data?.seasons },
   ];
 
@@ -113,7 +118,7 @@ const Manage: React.FC = () => {
             display: "grid",
             gridTemplateColumns: {
               xs: "repeat(2, minmax(0, 1fr))",
-              md: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(3, minmax(0, 1fr))",
             },
             gap: 2,
           }}

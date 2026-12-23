@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Breadcrumbs from "../../_components/breadcrumbs";
+import CollectionManager from "../../_components/CollectionManager";
+import { videoFields } from "../../_components/videoFields";
 import MenuBar from "../../_components/menuBar";
 import db, { type ConfluencePerformances } from "@/lib/db";
 import pocketbaseErrorMessage from "@/lib/pocketbaseError";
@@ -11,6 +13,7 @@ import FormField from "@/app/(manage)/FormField";
 import type { RecordModel } from "pocketbase";
 import {
   Alert,
+  Box,
   Button,
   CircularProgress,
   Dialog,
@@ -227,12 +230,31 @@ const Performance = () => {
             </Button>
           </DialogActions>
         )}
+        {!isNew && data && !loading && (
+          <Box sx={{ mt: 4 }}>
+            <Typography variant="h6" sx={{ mb: 1, fontWeight: 700 }}>
+              Individual videos
+            </Typography>
+            <Typography color="text.secondary" sx={{ mb: 2 }}>
+              Manage the songs and media shown for this performance.
+            </Typography>
+            <CollectionManager
+              title="Videos"
+              singular="Video"
+              collection="confluenceVideos"
+              fields={videoFields}
+              sort="+performanceOrder"
+              filter={`performance="${performance}"`}
+              defaultValues={{ performance }}
+            />
+          </Box>
+        )}
       </Stack>
 
       <Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)}>
         <DialogTitle>Delete performance?</DialogTitle>
         <DialogContent>
-          This permanently deletes “{data?.name}”. Related clips and artist
+          This permanently deletes “{data?.name}”. Related videos and artist
           headers will remain and may need reassignment.
         </DialogContent>
         <DialogActions>

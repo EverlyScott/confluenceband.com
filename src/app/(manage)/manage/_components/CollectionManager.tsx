@@ -65,6 +65,7 @@ type CollectionManagerProps = {
   onOpen?: (record: RecordModel) => void;
   singular?: string;
   allowDelete?: boolean;
+  defaultValues?: Record<string, unknown>;
 };
 
 type RelatedOptions = Record<string, RecordModel[]>;
@@ -94,6 +95,7 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
   onOpen,
   singular,
   allowDelete = true,
+  defaultValues,
 }) => {
   const [records, setRecords] = useState<RecordModel[]>([]);
   const [relatedOptions, setRelatedOptions] = useState<RelatedOptions>({});
@@ -173,8 +175,8 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
 
   const beginCreate = () => {
     setSelectedRecord(undefined);
-    setValues(
-      Object.fromEntries(
+    setValues({
+      ...Object.fromEntries(
         fields.map((field) => [
           field.name,
           field.type === "boolean"
@@ -186,7 +188,8 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
                 : "",
         ]),
       ),
-    );
+      ...defaultValues,
+    });
     setFiles({});
     setRemovedFiles({});
     setDialogOpen(true);

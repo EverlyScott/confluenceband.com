@@ -9,6 +9,7 @@ const tabRoutes = [
   { path: "/manage/homepage", label: "Homepage" },
   { path: "/manage/seasons", label: "Seasons" },
   { path: "/manage/performances", label: "Performances" },
+  { path: "/manage/videos", label: "Videos" },
   { path: "/manage/library", label: "Archive setup" },
   { path: "/manage/meta", label: "Website data" },
   { path: "/manage/users", label: "Users", ownerOnly: true },
