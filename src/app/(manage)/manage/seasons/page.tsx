@@ -23,6 +23,13 @@ const SeasonsManagement = () => {
         collection="confluenceSeasons"
         fields={fields}
         sort="-season"
+        createRecordId={(values) => {
+          const seasonId = Number.parseInt(String(values.season), 10);
+          if (!Number.isSafeInteger(seasonId)) {
+            throw new Error("Season must be a valid whole number.");
+          }
+          return String(seasonId);
+        }}
         onOpen={(record: RecordModel) =>
           router.push(`/manage/seasons/${record.id}`)
         }

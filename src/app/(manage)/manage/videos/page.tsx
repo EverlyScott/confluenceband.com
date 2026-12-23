@@ -3,7 +3,11 @@
 import MenuBar from "../_components/menuBar";
 import TabBar from "../_components/tabBar";
 import CollectionManager from "../_components/CollectionManager";
-import { videoFields } from "../_components/videoFields";
+import {
+  videoFields,
+  videoRecordId,
+  videoRootUrl,
+} from "../_components/videoFields";
 
 const VideosManagement = () => (
   <MenuBar>
@@ -14,6 +18,8 @@ const VideosManagement = () => (
       collection="confluenceVideos"
       fields={videoFields}
       sort="+performance,+performanceOrder"
+      autoFillFields={{ rootUrl: videoRootUrl }}
+      createRecordId={videoRecordId}
     />
   </MenuBar>
 );

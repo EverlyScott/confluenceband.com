@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Breadcrumbs from "../../_components/breadcrumbs";
 import CollectionManager from "../../_components/CollectionManager";
-import { videoFields } from "../../_components/videoFields";
+import { performanceRecordId } from "../../_components/recordIds";
+import {
+  videoFields,
+  videoRecordId,
+  videoRootUrl,
+} from "../../_components/videoFields";
 import MenuBar from "../../_components/menuBar";
 import db, { type ConfluencePerformances } from "@/lib/db";
 import pocketbaseErrorMessage from "@/lib/pocketbaseError";
@@ -129,7 +134,7 @@ const Performance = () => {
       if (isNew) {
         const created = await db
           .collection("confluencePerformances")
-          .create(payload);
+          .create({ ...payload, id: performanceRecordId(data) });
         router.replace(`/manage/performances/${created.id}`);
       } else {
         const updated = await db
@@ -246,6 +251,8 @@ const Performance = () => {
               sort="+performanceOrder"
               filter={`performance="${performance}"`}
               defaultValues={{ performance }}
+              autoFillFields={{ rootUrl: videoRootUrl }}
+              createRecordId={videoRecordId}
             />
           </Box>
         )}

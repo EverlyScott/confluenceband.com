@@ -12,6 +12,7 @@ import CollectionManager, {
 import Breadcrumbs from "../../_components/breadcrumbs";
 import MenuBar from "../../_components/menuBar";
 import TabBar from "../../_components/tabBar";
+import { performanceRecordId } from "../../_components/recordIds";
 
 const fields: ManagedField[] = [
   { name: "name", label: "Name", type: "text", required: true },
@@ -100,6 +101,7 @@ const SeasonPerformances = () => {
             sort="-date"
             filter={`season = "${seasonId}"`}
             singular="Performance"
+            createRecordId={performanceRecordId}
             onOpen={(record: RecordModel) =>
               router.push(`/manage/performances/${record.id}`)
             }

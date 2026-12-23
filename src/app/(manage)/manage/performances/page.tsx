@@ -7,6 +7,7 @@ import CollectionManager, {
 } from "../_components/CollectionManager";
 import MenuBar from "../_components/menuBar";
 import TabBar from "../_components/tabBar";
+import { performanceRecordId } from "../_components/recordIds";
 
 const fields: ManagedField[] = [
   { name: "name", label: "Name", type: "text", required: true },
@@ -59,6 +60,7 @@ const PerformancesManagement = () => {
         collection="confluencePerformances"
         fields={fields}
         sort="-date"
+        createRecordId={performanceRecordId}
         onOpen={(record: RecordModel) =>
           router.push(`/manage/performances/${record.id}`)
         }

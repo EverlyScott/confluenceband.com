@@ -7,6 +7,8 @@ import CollectionManager, {
 } from "../_components/CollectionManager";
 import MenuBar from "../_components/menuBar";
 import TabBar from "../_components/tabBar";
+import { idDate, idSlug } from "../_components/recordIds";
+import db from "@/lib/db";
 
 const songFields: ManagedField[] = [
   { name: "title", label: "Title", type: "text", required: true },
@@ -62,6 +64,7 @@ const LibraryManagement = () => {
           collection="confluenceSongs"
           fields={songFields}
           sort="+title"
+          createRecordId={(values) => idSlug(values.title, "Song title")}
         />
       )}
       {section === 1 && (
@@ -71,6 +74,7 @@ const LibraryManagement = () => {
           collection="confluenceVenues"
           fields={venueFields}
           sort="+name"
+          createRecordId={(values) => idSlug(values.name, "Venue name")}
         />
       )}
       {section === 2 && (
@@ -80,6 +84,17 @@ const LibraryManagement = () => {
           collection="confluenceArtistHeaders"
           fields={artistHeaderFields}
           sort="+beforeSong"
+          createRecordId={async (values) => {
+            if (typeof values.performance !== "string" || !values.performance) {
+              throw new Error(
+                "Choose a performance before creating an artist header.",
+              );
+            }
+            const performance = await db
+              .collection("confluencePerformances")
+              .getOne(values.performance);
+            return `${idDate(performance.date)}-${idSlug(values.artistName, "Artist name")}`;
+          }}
         />
       )}
     </MenuBar>

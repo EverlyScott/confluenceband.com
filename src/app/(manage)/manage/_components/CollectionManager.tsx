@@ -5,6 +5,7 @@ import pocketbaseErrorMessage from "@/lib/pocketbaseError";
 import type { RecordModel } from "pocketbase";
 import {
   Alert,
+  Autocomplete,
   Button,
   Checkbox,
   Dialog,
@@ -30,7 +31,7 @@ import Delete from "@mui/icons-material/Delete";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import OpenInNew from "@mui/icons-material/OpenInNew";
 import Refresh from "@mui/icons-material/Refresh";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export type ManagedField = {
   name: string;
@@ -45,6 +46,7 @@ export type ManagedField = {
     | "json"
     | "select"
     | "relation"
+    | "artists"
     | "file";
   required?: boolean;
   multiple?: boolean;
@@ -66,9 +68,41 @@ type CollectionManagerProps = {
   singular?: string;
   allowDelete?: boolean;
   defaultValues?: Record<string, unknown>;
+  autoFillFields?: Record<string, (values: Record<string, unknown>) => string>;
+  createRecordId?: (
+    values: Record<string, unknown>,
+  ) => string | Promise<string>;
 };
 
 type RelatedOptions = Record<string, RecordModel[]>;
+type InstrumentArtists = { instrument: string; artists: string[] };
+
+const instrumentArtistRows = (value: unknown): InstrumentArtists[] => {
+  if (Array.isArray(value)) {
+    return value.flatMap((row): InstrumentArtists[] => {
+      if (!row || typeof row !== "object" || Array.isArray(row)) return [];
+      const instrument =
+        "instrument" in row && typeof row.instrument === "string"
+          ? row.instrument
+          : "";
+      const artists =
+        "artists" in row && Array.isArray(row.artists)
+          ? row.artists.filter(
+              (artist: unknown): artist is string => typeof artist === "string",
+            )
+          : [];
+      return [{ instrument, artists }];
+    });
+  }
+  if (!value || typeof value !== "object") return [];
+
+  return Object.entries(value).map(([instrument, artists]) => ({
+    instrument,
+    artists: Array.isArray(artists)
+      ? artists.filter((artist): artist is string => typeof artist === "string")
+      : [],
+  }));
+};
 
 const fieldValue = (value: unknown): string => {
   if (value === null || value === undefined) return "";
@@ -96,6 +130,8 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
   singular,
   allowDelete = true,
   defaultValues,
+  autoFillFields,
+  createRecordId,
 }) => {
   const [records, setRecords] = useState<RecordModel[]>([]);
   const [relatedOptions, setRelatedOptions] = useState<RelatedOptions>({});
@@ -107,6 +143,7 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [files, setFiles] = useState<Record<string, File>>({});
   const [removedFiles, setRemovedFiles] = useState<Record<string, boolean>>({});
+  const manuallyEditedFields = useRef(new Set<string>());
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
@@ -174,6 +211,7 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
   }, [relationCollections]);
 
   const beginCreate = () => {
+    manuallyEditedFields.current.clear();
     setSelectedRecord(undefined);
     setValues({
       ...Object.fromEntries(
@@ -181,11 +219,13 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
           field.name,
           field.type === "boolean"
             ? false
-            : field.type === "json"
-              ? "{}"
-              : field.multiple
-                ? []
-                : "",
+            : field.type === "artists"
+              ? []
+              : field.type === "json"
+                ? "{}"
+                : field.multiple
+                  ? []
+                  : "",
         ]),
       ),
       ...defaultValues,
@@ -197,12 +237,15 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
 
   const beginEdit = useCallback(
     (record: RecordModel) => {
+      manuallyEditedFields.current.clear();
       setSelectedRecord(record);
       setValues(
         Object.fromEntries(
           fields.map((field) => {
             const value = record[field.name];
             if (field.type === "date") return [field.name, inputDate(value)];
+            if (field.type === "artists")
+              return [field.name, instrumentArtistRows(value)];
             if (field.type === "json")
               return [field.name, JSON.stringify(value ?? null, null, 2)];
             return [field.name, value ?? (field.multiple ? [] : "")];
@@ -215,6 +258,31 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
     },
     [fields],
   );
+
+  const updateValue = (
+    fieldName: string,
+    value: unknown,
+    markAsManual = false,
+  ) => {
+    if (markAsManual) manuallyEditedFields.current.add(fieldName);
+
+    setValues((current) => {
+      const next = { ...current, [fieldName]: value };
+      if (!selectedRecord) {
+        Object.entries(autoFillFields ?? {}).forEach(
+          ([targetField, getValue]) => {
+            if (
+              targetField !== fieldName &&
+              !manuallyEditedFields.current.has(targetField)
+            ) {
+              next[targetField] = getValue(next);
+            }
+          },
+        );
+      }
+      return next;
+    });
+  };
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -248,6 +316,10 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
     const body = new FormData();
 
     try {
+      if (!selectedRecord && createRecordId) {
+        body.append("id", await createRecordId(values));
+      }
+
       fields.forEach((field) => {
         if (selectedRecord && field.readOnlyOnEdit) return;
         if (field.type === "file") {
@@ -270,6 +342,47 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
           const validationMessage = field.validate?.(parsed);
           if (validationMessage) throw new Error(validationMessage);
           body.append(field.name, JSON.stringify(parsed));
+          return;
+        }
+
+        if (field.type === "artists") {
+          if (!Array.isArray(value)) {
+            throw new Error(
+              "Artist assignments must be a list of instruments.",
+            );
+          }
+          const assignments: Record<string, string[]> = {};
+          value.forEach((row) => {
+            if (
+              !row ||
+              typeof row !== "object" ||
+              !("instrument" in row) ||
+              !("artists" in row) ||
+              typeof row.instrument !== "string" ||
+              !Array.isArray(row.artists)
+            ) {
+              throw new Error("Each artist assignment needs an instrument.");
+            }
+            const instrument = row.instrument.trim();
+            const artists = row.artists
+              .filter(
+                (artist: unknown): artist is string =>
+                  typeof artist === "string",
+              )
+              .map((artist: string) => artist.trim())
+              .filter(Boolean);
+            if (!instrument && artists.length > 0) {
+              throw new Error(
+                "Enter an instrument for each assigned group of artists.",
+              );
+            }
+            if (instrument) {
+              assignments[instrument] = [
+                ...new Set([...(assignments[instrument] ?? []), ...artists]),
+              ];
+            }
+          });
+          body.append(field.name, JSON.stringify(assignments));
           return;
         }
 
@@ -554,14 +667,119 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
                         <Checkbox
                           checked={Boolean(values[field.name])}
                           onChange={(event) =>
-                            setValues((current) => ({
-                              ...current,
-                              [field.name]: event.target.checked,
-                            }))
+                            updateValue(field.name, event.target.checked)
                           }
                         />
                       }
                     />
+                  );
+                }
+
+                if (field.type === "artists") {
+                  const rows = instrumentArtistRows(values[field.name]);
+                  const selectedPerformance =
+                    typeof values.performance === "string"
+                      ? (relatedOptions.confluencePerformances ?? []).find(
+                          (record) => record.id === values.performance,
+                        )
+                      : undefined;
+                  const selectedSeason = selectedPerformance?.season;
+                  const artistOptions =
+                    typeof selectedSeason === "string" && field.collection
+                      ? (relatedOptions[field.collection] ?? [])
+                          .filter(
+                            (member) =>
+                              Array.isArray(member.seasons) &&
+                              member.seasons.includes(selectedSeason),
+                          )
+                          .map((member) =>
+                            fieldValue(member[field.optionLabel ?? "name"]),
+                          )
+                          .filter(Boolean)
+                      : [];
+
+                  return (
+                    <Stack key={field.name} spacing={2}>
+                      <Typography variant="subtitle2">{field.label}</Typography>
+                      {rows.map((row, index) => (
+                        <Stack
+                          key={`${field.name}-${index}`}
+                          direction={{ xs: "column", sm: "row" }}
+                          spacing={1}
+                          sx={{ alignItems: { sm: "flex-start" } }}
+                        >
+                          <TextField
+                            label="Instrument"
+                            value={row.instrument}
+                            onChange={(event) => {
+                              const updated = [...rows];
+                              updated[index] = {
+                                ...row,
+                                instrument: event.target.value,
+                              };
+                              updateValue(field.name, updated);
+                            }}
+                            sx={{ minWidth: { sm: 180 } }}
+                          />
+                          <Autocomplete
+                            multiple
+                            disabled={typeof selectedSeason !== "string"}
+                            options={artistOptions}
+                            value={row.artists}
+                            onChange={(_, artists) => {
+                              const updated = [...rows];
+                              updated[index] = {
+                                ...row,
+                                artists: artists.filter(
+                                  (artist): artist is string =>
+                                    typeof artist === "string",
+                                ),
+                              };
+                              updateValue(field.name, updated);
+                            }}
+                            renderInput={(params) => (
+                              <TextField
+                                {...params}
+                                label="Artists"
+                                placeholder="Select or type a name"
+                                helperText={
+                                  typeof selectedSeason === "string"
+                                    ? undefined
+                                    : "Select a performance to see its season's members."
+                                }
+                              />
+                            )}
+                            sx={{ flexGrow: 1 }}
+                          />
+                          <IconButton
+                            aria-label={`Remove ${row.instrument || "instrument"} assignment`}
+                            color="error"
+                            onClick={() =>
+                              updateValue(
+                                field.name,
+                                rows.filter(
+                                  (_, rowIndex) => rowIndex !== index,
+                                ),
+                              )
+                            }
+                          >
+                            <Delete />
+                          </IconButton>
+                        </Stack>
+                      ))}
+                      <Button
+                        startIcon={<Add />}
+                        onClick={() =>
+                          updateValue(field.name, [
+                            ...rows,
+                            { instrument: "", artists: [] },
+                          ])
+                        }
+                        sx={{ alignSelf: "flex-start" }}
+                      >
+                        Add instrument
+                      </Button>
+                    </Stack>
                   );
                 }
 
@@ -664,14 +882,13 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
                         select: { multiple: field.multiple },
                       }}
                       onChange={(event) =>
-                        setValues((current) => ({
-                          ...current,
-                          [field.name]:
-                            field.multiple &&
+                        updateValue(
+                          field.name,
+                          field.multiple &&
                             typeof event.target.value === "string"
-                              ? event.target.value.split(",")
-                              : event.target.value,
-                        }))
+                            ? event.target.value.split(",")
+                            : event.target.value,
+                        )
                       }
                     >
                       {!field.multiple && !field.required && (
@@ -704,15 +921,20 @@ const CollectionManager: React.FC<CollectionManagerProps> = ({
                     }
                     minRows={field.type === "json" ? 5 : 2}
                     required={field.required}
+                    helperText={
+                      !selectedRecord && autoFillFields?.[field.name]
+                        ? "Auto-filled from the selected video details. Edit to use a custom value."
+                        : undefined
+                    }
                     value={values[field.name] ?? ""}
                     onChange={(event) =>
-                      setValues((current) => ({
-                        ...current,
-                        [field.name]:
-                          field.type === "number" && event.target.value !== ""
-                            ? Number(event.target.value)
-                            : event.target.value,
-                      }))
+                      updateValue(
+                        field.name,
+                        field.type === "number" && event.target.value !== ""
+                          ? Number(event.target.value)
+                          : event.target.value,
+                        autoFillFields?.[field.name] !== undefined,
+                      )
                     }
                   />
                 );

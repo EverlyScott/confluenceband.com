@@ -1,8 +1,11 @@
+"use client";
+
 import CollectionManager, {
   type ManagedField,
 } from "../_components/CollectionManager";
 import MenuBar from "../_components/menuBar";
 import TabBar from "../_components/tabBar";
+import { memberRecordId } from "../_components/recordIds";
 
 const instruments = [
   "Vocalist",
@@ -23,18 +26,10 @@ const instruments = [
 const fields: ManagedField[] = [
   { name: "name", label: "Name", type: "text", required: true },
   {
-    name: "grade",
-    label: "Grade",
-    type: "select",
+    name: "graduationYear",
+    label: "Graduation year",
+    type: "number",
     required: true,
-    options: [
-      { value: 8, label: "Unknown" },
-      { value: 9, label: "Freshman" },
-      { value: 10, label: "Sophomore" },
-      { value: 11, label: "Junior" },
-      { value: 12, label: "Senior" },
-      { value: 13, label: "Graduated" },
-    ],
   },
   {
     name: "instrument",
@@ -66,6 +61,7 @@ const MembersManagement = () => (
       collection="confluenceMembers"
       fields={fields}
       sort="+name"
+      createRecordId={memberRecordId}
     />
   </MenuBar>
 );
